@@ -149,14 +149,16 @@ public partial class MainViewModel : ViewModelBase
         _usage.NavigateRequested += p => Navigate(p);
         _log.NavigateRequested += p => Navigate(p);
 
-        // 顶栏账号下拉：默认选中当前激活账号（账号列表由 SwitchViewModel 在构造时载入）
+        // 顶栏账号下拉：建档列表变化（建档/删除/刷新）时重建列表；
+        // 切换页选中项变化时同步顶栏选中，保持两处永远一致。
         try
         {
-            var cfg0 = AppConfig;
-            var active = cfg0?.Accounts.FirstOrDefault(a => a.Id == cfg0.ActiveAccountId)
-                         ?? cfg0?.Accounts.FirstOrDefault();
-            if (active != null)
-                _switch.SelectedAccount = _switch.Accounts.FirstOrDefault(a => a.Id == active.Id);
+            _switch.Accounts.CollectionChanged += (_, _) => RefreshTopBar();
+            _switch.PropertyChanged += (_, e) =>
+            {
+                if (e.PropertyName == nameof(SwitchViewModel.SelectedAccount))
+                    OnPropertyChanged(nameof(TopSelectedAccount));
+            };
             RefreshTopBar();
         }
         catch { /* 顶栏初始化失败不影响主流程 */ }
